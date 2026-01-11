@@ -36,6 +36,28 @@ subscription_id = "00000000-0000-0000-0000-000000000000"
 #                  CHANGE THIS to your subscription ID
 
 # ------------------------------------------------------------------------------
+# AZURE ENVIRONMENT (OPTIONAL - defaults to "public")
+# ------------------------------------------------------------------------------
+# The Azure cloud environment to deploy to.
+#
+# SUPPORTED VALUES:
+#   - "public"       : Azure Commercial Cloud (default)
+#   - "usgovernment" : Azure Government Cloud (US Gov)
+#   - "china"        : Azure China Cloud (21Vianet)
+#
+# FOR AZURE GOVERNMENT:
+#   1. Uncomment and set: azure_environment = "usgovernment"
+#   2. Login with: az cloud set --name AzureUSGovernment && az login
+#   3. Use Gov-specific zone names (see examples below)
+#
+# IMPORTANT: Zone names differ between clouds! See the private_dns_zones
+# section below for cloud-specific zone names.
+# ------------------------------------------------------------------------------
+azure_environment = "public"
+# azure_environment = "usgovernment"  # Uncomment for Azure Government
+# azure_environment = "china"         # Uncomment for Azure China
+
+# ------------------------------------------------------------------------------
 # RESOURCE GROUP NAME (REQUIRED)
 # ------------------------------------------------------------------------------
 # Name of an EXISTING resource group where DNS zones will be created.
@@ -57,38 +79,49 @@ resource_group_name = "rg-private-dns"
 #                          PRIVATE DNS ZONES
 # ==============================================================================
 # List of Private DNS Zone names to create. Add or remove zones as needed.
+#
+# IMPORTANT: Zone names differ between Azure clouds!
+# Use the correct zone names for your azure_environment setting.
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# DNS ZONE NAMES
+# DNS ZONE NAMES - AZURE COMMERCIAL (public)
 # ------------------------------------------------------------------------------
-# Add the zone names you need for your Azure Private Endpoints or internal DNS.
+# Use these zone names when azure_environment = "public"
 #
-# COMMON AZURE PRIVATE ENDPOINT ZONES:
 #   Storage:       "privatelink.blob.core.windows.net"
-#                  "privatelink.file.core.windows.net"
-#                  "privatelink.queue.core.windows.net"
-#                  "privatelink.table.core.windows.net"
-#                  "privatelink.dfs.core.windows.net"
-#   Databases:     "privatelink.database.windows.net"         (SQL)
-#                  "privatelink.documents.azure.com"          (Cosmos DB)
-#                  "privatelink.mongo.cosmos.azure.com"       (Cosmos MongoDB)
-#   Security:      "privatelink.vaultcore.azure.net"          (Key Vault)
-#   Containers:    "privatelink.azurecr.io"                   (Container Registry)
-#   Messaging:     "privatelink.servicebus.windows.net"       (Service Bus/Event Hub)
-#   Web:           "privatelink.azurewebsites.net"            (App Service/Functions)
-#   AI/ML:         "privatelink.cognitiveservices.azure.com"  (Cognitive Services)
+#   SQL:           "privatelink.database.windows.net"
+#   Key Vault:     "privatelink.vaultcore.azure.net"
+#   ACR:           "privatelink.azurecr.io"
+#   Service Bus:   "privatelink.servicebus.windows.net"
+#   Cosmos DB:     "privatelink.documents.azure.com"
+#   Web Apps:      "privatelink.azurewebsites.net"
 #
-# HOW TO ADD A ZONE:
-#   Add a new line with the zone name in quotes, followed by a comma
+# ------------------------------------------------------------------------------
+# DNS ZONE NAMES - AZURE GOVERNMENT (usgovernment)
+# ------------------------------------------------------------------------------
+# Use these zone names when azure_environment = "usgovernment"
 #
-# HOW TO REMOVE A ZONE:
-#   Delete or comment out the line (add # at the beginning)
+#   Storage:       "privatelink.blob.core.usgovcloudapi.net"
+#   SQL:           "privatelink.database.usgovcloudapi.net"
+#   Key Vault:     "privatelink.vaultcore.usgovcloudapi.net"
+#   ACR:           "privatelink.azurecr.us"
+#   Service Bus:   "privatelink.servicebus.usgovcloudapi.net"
+#   Cosmos DB:     "privatelink.documents.azure.us"
+#   Web Apps:      "privatelink.azurewebsites.us"
+#
+# TIP: Run 'terraform output privatelink_zone_names' to see all correct zone
+#      names for your current azure_environment setting.
 # ------------------------------------------------------------------------------
 private_dns_zones = [
+  # ============================================================================
+  # AZURE COMMERCIAL CLOUD (azure_environment = "public")
+  # ============================================================================
+  # Uncomment the zones you need:
+
   # Storage zones
   "privatelink.blob.core.windows.net",      # Azure Blob Storage
-  # "privatelink.file.core.windows.net",    # Azure Files (uncomment if needed)
+  # "privatelink.file.core.windows.net",    # Azure Files
   # "privatelink.queue.core.windows.net",   # Azure Queue Storage
   # "privatelink.table.core.windows.net",   # Azure Table Storage
   # "privatelink.dfs.core.windows.net",     # Data Lake Storage Gen2
@@ -96,7 +129,6 @@ private_dns_zones = [
   # Database zones
   "privatelink.database.windows.net",       # Azure SQL Database
   # "privatelink.documents.azure.com",      # Cosmos DB SQL API
-  # "privatelink.mongo.cosmos.azure.com",   # Cosmos DB MongoDB API
 
   # Security zones
   "privatelink.vaultcore.azure.net",        # Azure Key Vault
@@ -109,6 +141,18 @@ private_dns_zones = [
 
   # Web zones
   # "privatelink.azurewebsites.net",        # App Service / Functions
+
+  # ============================================================================
+  # AZURE GOVERNMENT CLOUD (azure_environment = "usgovernment")
+  # ============================================================================
+  # Comment out the commercial zones above and uncomment these for Azure Gov:
+
+  # "privatelink.blob.core.usgovcloudapi.net",      # Azure Blob Storage (Gov)
+  # "privatelink.file.core.usgovcloudapi.net",      # Azure Files (Gov)
+  # "privatelink.database.usgovcloudapi.net",       # Azure SQL Database (Gov)
+  # "privatelink.vaultcore.usgovcloudapi.net",      # Azure Key Vault (Gov)
+  # "privatelink.azurecr.us",                       # Azure Container Registry (Gov)
+  # "privatelink.servicebus.usgovcloudapi.net",     # Service Bus (Gov)
 ]
 
 

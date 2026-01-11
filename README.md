@@ -10,11 +10,13 @@ This Terraform repository creates and manages Azure Private DNS Zones with optio
 - [Quick Start](#quick-start)
 - [Configuration Guide](#configuration-guide)
   - [Changing Subscription](#changing-subscription)
+  - [Changing Azure Environment](#changing-azure-environment)
   - [Changing Resource Group](#changing-resource-group)
   - [Changing DNS Zone Names](#changing-dns-zone-names)
   - [Adding Virtual Network Links](#adding-virtual-network-links)
   - [Adding DNS Records](#adding-dns-records)
   - [Using Existing DNS Zones](#using-existing-dns-zones)
+- [Azure Government Cloud](#azure-government-cloud)
 - [File Structure](#file-structure)
 - [Variables Reference](#variables-reference)
 - [Outputs Reference](#outputs-reference)
@@ -113,6 +115,31 @@ subscription_id = "YOUR-SUBSCRIPTION-ID-HERE"
 #                  Replace with your actual subscription ID
 #                  Format: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 ```
+
+### Changing Azure Environment
+
+**File to edit:** `terraform.tfvars`
+
+This module supports multiple Azure cloud environments:
+
+| Environment | Value | Description |
+|-------------|-------|-------------|
+| Azure Commercial | `public` | Default Azure cloud |
+| Azure Government | `usgovernment` | US Government cloud |
+| Azure China | `china` | China cloud (21Vianet) |
+
+```hcl
+# For Azure Commercial (default)
+azure_environment = "public"
+
+# For Azure Government
+azure_environment = "usgovernment"
+
+# For Azure China
+azure_environment = "china"
+```
+
+**Important:** When changing environments, you must also update your zone names! See [Azure Government Cloud](#azure-government-cloud) for details.
 
 ### Changing Resource Group
 
@@ -290,6 +317,67 @@ dns_records = {
 - Only the DNS records you define will be managed
 - Don't list the same zone in both `private_dns_zones` and `existing_dns_zones`
 
+## Azure Government Cloud
+
+This module fully supports Azure Government Cloud. Follow these steps to deploy to Azure Gov:
+
+### Step 1: Login to Azure Government
+
+```bash
+# Set Azure CLI to use Azure Government cloud
+az cloud set --name AzureUSGovernment
+
+# Login
+az login
+
+# Verify you're in the correct cloud
+az cloud show --query name
+# Should output: "AzureUSGovernment"
+```
+
+### Step 2: Configure terraform.tfvars
+
+```hcl
+# Set the environment to Azure Government
+azure_environment = "usgovernment"
+
+# Your Azure Gov subscription ID
+subscription_id = "your-gov-subscription-id"
+
+# Resource group (must exist in Azure Gov)
+resource_group_name = "rg-private-dns"
+
+# Use Azure Government zone names (different from commercial!)
+private_dns_zones = [
+  "privatelink.blob.core.usgovcloudapi.net",      # Blob Storage
+  "privatelink.database.usgovcloudapi.net",       # SQL Database
+  "privatelink.vaultcore.usgovcloudapi.net",      # Key Vault
+  "privatelink.azurecr.us",                       # Container Registry
+]
+```
+
+### Zone Name Reference
+
+| Service | Commercial Cloud | Azure Government |
+|---------|-----------------|------------------|
+| Blob Storage | `privatelink.blob.core.windows.net` | `privatelink.blob.core.usgovcloudapi.net` |
+| File Storage | `privatelink.file.core.windows.net` | `privatelink.file.core.usgovcloudapi.net` |
+| SQL Database | `privatelink.database.windows.net` | `privatelink.database.usgovcloudapi.net` |
+| Key Vault | `privatelink.vaultcore.azure.net` | `privatelink.vaultcore.usgovcloudapi.net` |
+| Container Registry | `privatelink.azurecr.io` | `privatelink.azurecr.us` |
+| Service Bus | `privatelink.servicebus.windows.net` | `privatelink.servicebus.usgovcloudapi.net` |
+| Cosmos DB | `privatelink.documents.azure.com` | `privatelink.documents.azure.us` |
+| Web Apps | `privatelink.azurewebsites.net` | `privatelink.azurewebsites.us` |
+
+**Tip:** Run `terraform output privatelink_zone_names` after `terraform init` to see all correct zone names for your configured environment.
+
+### Switching Back to Commercial Cloud
+
+```bash
+az cloud set --name AzureCloud
+az login
+```
+
 ## File Structure
 
 ```
@@ -312,6 +400,7 @@ azure_private_hosted_zones/
 | Variable | Type | Required | Default | Description |
 |----------|------|----------|---------|-------------|
 | `subscription_id` | `string` | **Yes** | - | Azure subscription ID where resources will be created |
+| `azure_environment` | `string` | No | `"public"` | Azure cloud: `public`, `usgovernment`, `china` |
 | `resource_group_name` | `string` | **Yes** | - | Name of an existing resource group |
 | `private_dns_zones` | `list(string)` | No | `[]` | List of Private DNS Zone names to create |
 | `existing_dns_zones` | `list(string)` | No | `[]` | List of existing zone names to look up (for adding records) |

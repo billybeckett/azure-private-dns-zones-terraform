@@ -45,6 +45,37 @@ variable "subscription_id" {
 }
 
 # ------------------------------------------------------------------------------
+# AZURE ENVIRONMENT
+# ------------------------------------------------------------------------------
+# The Azure cloud environment to deploy to.
+#
+# SUPPORTED VALUES:
+#   - "public"       : Azure Commercial Cloud (default)
+#   - "usgovernment" : Azure Government Cloud (US Gov)
+#   - "china"        : Azure China Cloud (21Vianet)
+#   - "german"       : Azure Germany Cloud (deprecated)
+#
+# IMPORTANT FOR AZURE GOVERNMENT:
+#   1. Set azure_environment = "usgovernment"
+#   2. Login with: az cloud set --name AzureUSGovernment && az login
+#   3. Use Gov-specific zone names (see private_dns_zones_gov variable)
+#
+# TO CHANGE ENVIRONMENT:
+#   Edit terraform.tfvars and set:
+#   azure_environment = "usgovernment"
+# ------------------------------------------------------------------------------
+variable "azure_environment" {
+  description = "Azure cloud environment: public, usgovernment, china, or german"
+  type        = string
+  default     = "public"
+
+  validation {
+    condition     = contains(["public", "usgovernment", "china", "german"], var.azure_environment)
+    error_message = "azure_environment must be one of: public, usgovernment, china, german."
+  }
+}
+
+# ------------------------------------------------------------------------------
 # RESOURCE GROUP NAME
 # ------------------------------------------------------------------------------
 # The name of an EXISTING resource group where Private DNS Zones will be created.

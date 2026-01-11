@@ -17,6 +17,33 @@
 
 
 # ------------------------------------------------------------------------------
+# AZURE ENVIRONMENT
+# ------------------------------------------------------------------------------
+# Returns the Azure cloud environment being used.
+# ------------------------------------------------------------------------------
+output "azure_environment" {
+  description = "Azure cloud environment (public, usgovernment, china, german)"
+  value       = var.azure_environment
+}
+
+# ------------------------------------------------------------------------------
+# PRIVATELINK ZONE NAMES REFERENCE
+# ------------------------------------------------------------------------------
+# Returns the correct privatelink zone names for the current Azure environment.
+# Use this output to see the correct zone names for your cloud.
+#
+# EXAMPLE (public cloud):
+#   privatelink_zone_names.blob = "privatelink.blob.core.windows.net"
+#
+# EXAMPLE (usgovernment):
+#   privatelink_zone_names.blob = "privatelink.blob.core.usgovcloudapi.net"
+# ------------------------------------------------------------------------------
+output "privatelink_zone_names" {
+  description = "Reference map of correct privatelink zone names for the current Azure environment"
+  value       = local.privatelink_zones
+}
+
+# ------------------------------------------------------------------------------
 # PRIVATE DNS ZONE IDS
 # ------------------------------------------------------------------------------
 # Returns a map of DNS zone names to their Azure resource IDs.

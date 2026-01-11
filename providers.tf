@@ -4,8 +4,13 @@
 # ║  This file configures Terraform and the Azure Resource Manager (azurerm)     ║
 # ║  provider. It defines version constraints and provider-specific settings.    ║
 # ║                                                                               ║
+# ║  SUPPORTED AZURE CLOUDS:                                                      ║
+# ║  - public       : Azure Commercial Cloud (default)                           ║
+# ║  - usgovernment : Azure Government Cloud (US Gov)                            ║
+# ║  - china        : Azure China Cloud (21Vianet)                               ║
+# ║                                                                               ║
 # ║  CUSTOMIZATION:                                                               ║
-# ║  - No changes needed here for different subscriptions/environments           ║
+# ║  - Set azure_environment in terraform.tfvars for Gov/China clouds            ║
 # ║  - Subscription is configured via variables (terraform.tfvars)               ║
 # ║  - Provider version can be pinned for production stability                   ║
 # ╚══════════════════════════════════════════════════════════════════════════════╝
@@ -66,6 +71,24 @@ provider "azurerm" {
   # Required features block (can be empty but must be present)
   # Used to configure specific provider features/behaviors
   features {}
+
+  # ============================================================================
+  # AZURE CLOUD ENVIRONMENT
+  # ============================================================================
+  # Determines which Azure cloud to connect to.
+  #
+  # VALUES:
+  #   - "public"       : Azure Commercial Cloud (default)
+  #   - "usgovernment" : Azure Government Cloud
+  #   - "china"        : Azure China Cloud (21Vianet)
+  #   - "german"       : Azure Germany Cloud (deprecated)
+  #
+  # TO CHANGE ENVIRONMENT:
+  #   1. Edit terraform.tfvars
+  #   2. Set: azure_environment = "usgovernment"
+  #   3. Login to correct cloud: az cloud set --name AzureUSGovernment && az login
+  # ============================================================================
+  environment = var.azure_environment
 
   # ============================================================================
   # SUBSCRIPTION CONFIGURATION

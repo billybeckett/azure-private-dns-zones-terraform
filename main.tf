@@ -70,6 +70,131 @@ data "azurerm_private_dns_zone" "existing" {
 # ╚══════════════════════════════════════════════════════════════════════════════╝
 
 # ------------------------------------------------------------------------------
+# AZURE CLOUD DOMAIN SUFFIXES
+# ------------------------------------------------------------------------------
+# Private DNS zone names differ between Azure clouds. This mapping provides
+# the correct domain suffixes for each supported cloud environment.
+#
+# USAGE:
+#   Use these mappings when constructing zone names for different clouds.
+#   Example: "privatelink.blob.${local.cloud_suffixes.storage}"
+#
+# REFERENCE:
+#   https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-dns
+# ------------------------------------------------------------------------------
+locals {
+  # Domain suffix mappings per Azure cloud environment
+  cloud_suffix_map = {
+    public = {
+      storage      = "core.windows.net"
+      sql          = "database.windows.net"
+      keyvault     = "vaultcore.azure.net"
+      acr          = "azurecr.io"
+      servicebus   = "servicebus.windows.net"
+      cosmos_sql   = "documents.azure.com"
+      cosmos_mongo = "mongo.cosmos.azure.com"
+      webapp       = "azurewebsites.net"
+      cognitive    = "cognitiveservices.azure.com"
+      search       = "search.windows.net"
+      signalr      = "service.signalr.net"
+      redis        = "redis.cache.windows.net"
+      datafactory  = "datafactory.azure.net"
+      synapse      = "sql.azuresynapse.net"
+      monitor      = "monitor.azure.com"
+      automation   = "azure-automation.net"
+      appconfig    = "azconfig.io"
+    }
+    usgovernment = {
+      storage      = "core.usgovcloudapi.net"
+      sql          = "database.usgovcloudapi.net"
+      keyvault     = "vaultcore.usgovcloudapi.net"
+      acr          = "azurecr.us"
+      servicebus   = "servicebus.usgovcloudapi.net"
+      cosmos_sql   = "documents.azure.us"
+      cosmos_mongo = "mongo.cosmos.azure.us"
+      webapp       = "azurewebsites.us"
+      cognitive    = "cognitiveservices.azure.us"
+      search       = "search.windows.us"
+      signalr      = "service.signalr.us"
+      redis        = "redis.cache.usgovcloudapi.net"
+      datafactory  = "datafactory.azure.us"
+      synapse      = "sql.azuresynapse.us"
+      monitor      = "monitor.azure.us"
+      automation   = "azure-automation.us"
+      appconfig    = "azconfig.azure.us"
+    }
+    china = {
+      storage      = "core.chinacloudapi.cn"
+      sql          = "database.chinacloudapi.cn"
+      keyvault     = "vaultcore.azure.cn"
+      acr          = "azurecr.cn"
+      servicebus   = "servicebus.chinacloudapi.cn"
+      cosmos_sql   = "documents.azure.cn"
+      cosmos_mongo = "mongo.cosmos.azure.cn"
+      webapp       = "azurewebsites.cn"
+      cognitive    = "cognitiveservices.azure.cn"
+      search       = "search.windows.cn"
+      signalr      = "service.signalr.cn"
+      redis        = "redis.cache.chinacloudapi.cn"
+      datafactory  = "datafactory.azure.cn"
+      synapse      = "sql.azuresynapse.cn"
+      monitor      = "monitor.azure.cn"
+      automation   = "azure-automation.cn"
+      appconfig    = "azconfig.azure.cn"
+    }
+    german = {
+      storage      = "core.cloudapi.de"
+      sql          = "database.cloudapi.de"
+      keyvault     = "vaultcore.cloudapi.de"
+      acr          = "azurecr.de"
+      servicebus   = "servicebus.cloudapi.de"
+      cosmos_sql   = "documents.microsoftazure.de"
+      cosmos_mongo = "mongo.cosmos.cloudapi.de"
+      webapp       = "azurewebsites.de"
+      cognitive    = "cognitiveservices.cloudapi.de"
+      search       = "search.cloudapi.de"
+      signalr      = "service.signalr.de"
+      redis        = "redis.cache.cloudapi.de"
+      datafactory  = "datafactory.cloudapi.de"
+      synapse      = "sql.azuresynapse.de"
+      monitor      = "monitor.cloudapi.de"
+      automation   = "azure-automation.de"
+      appconfig    = "azconfig.cloudapi.de"
+    }
+  }
+
+  # Current cloud's domain suffixes (shorthand for easier access)
+  cloud_suffixes = local.cloud_suffix_map[var.azure_environment]
+
+  # Common privatelink zone names for the current environment
+  # Use these as reference when configuring private_dns_zones
+  privatelink_zones = {
+    blob         = "privatelink.blob.${local.cloud_suffixes.storage}"
+    file         = "privatelink.file.${local.cloud_suffixes.storage}"
+    queue        = "privatelink.queue.${local.cloud_suffixes.storage}"
+    table        = "privatelink.table.${local.cloud_suffixes.storage}"
+    dfs          = "privatelink.dfs.${local.cloud_suffixes.storage}"
+    web          = "privatelink.web.${local.cloud_suffixes.storage}"
+    sql          = "privatelink.${local.cloud_suffixes.sql}"
+    keyvault     = "privatelink.${local.cloud_suffixes.keyvault}"
+    acr          = "privatelink.${local.cloud_suffixes.acr}"
+    servicebus   = "privatelink.${local.cloud_suffixes.servicebus}"
+    cosmos_sql   = "privatelink.${local.cloud_suffixes.cosmos_sql}"
+    cosmos_mongo = "privatelink.${local.cloud_suffixes.cosmos_mongo}"
+    webapp       = "privatelink.${local.cloud_suffixes.webapp}"
+    cognitive    = "privatelink.${local.cloud_suffixes.cognitive}"
+    search       = "privatelink.${local.cloud_suffixes.search}"
+    signalr      = "privatelink.${local.cloud_suffixes.signalr}"
+    redis        = "privatelink.${local.cloud_suffixes.redis}"
+    datafactory  = "privatelink.${local.cloud_suffixes.datafactory}"
+    synapse      = "privatelink.${local.cloud_suffixes.synapse}"
+    monitor      = "privatelink.${local.cloud_suffixes.monitor}"
+    automation   = "privatelink.${local.cloud_suffixes.automation}"
+    appconfig    = "privatelink.${local.cloud_suffixes.appconfig}"
+  }
+}
+
+# ------------------------------------------------------------------------------
 # ZONE NAME LOOKUP MAP
 # ------------------------------------------------------------------------------
 # Creates a unified map to look up zone names for DNS records.
