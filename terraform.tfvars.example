@@ -1,0 +1,419 @@
+# ╔══════════════════════════════════════════════════════════════════════════════╗
+# ║                         TERRAFORM.TFVARS.EXAMPLE                              ║
+# ║                                                                               ║
+# ║  Example configuration file for Azure Private DNS Zones.                     ║
+# ║                                                                               ║
+# ║  GETTING STARTED:                                                             ║
+# ║    1. Copy this file:  cp terraform.tfvars.example terraform.tfvars          ║
+# ║    2. Edit terraform.tfvars with your values                                 ║
+# ║    3. Run: terraform init && terraform plan && terraform apply               ║
+# ║                                                                               ║
+# ║  IMPORTANT: terraform.tfvars is git-ignored to protect sensitive data        ║
+# ╚══════════════════════════════════════════════════════════════════════════════╝
+
+
+# ==============================================================================
+#                            REQUIRED SETTINGS
+# ==============================================================================
+# These settings MUST be configured for your environment.
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# SUBSCRIPTION ID (REQUIRED)
+# ------------------------------------------------------------------------------
+# Your Azure Subscription ID where resources will be created.
+#
+# HOW TO FIND:
+#   az account show --query id --output tsv
+#
+# HOW TO CHANGE FOR DIFFERENT SUBSCRIPTION:
+#   1. List available subscriptions: az account list --output table
+#   2. Copy the desired subscription ID
+#   3. Replace the value below
+# ------------------------------------------------------------------------------
+subscription_id = "00000000-0000-0000-0000-000000000000"
+#                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+#                  CHANGE THIS to your subscription ID
+
+# ------------------------------------------------------------------------------
+# RESOURCE GROUP NAME (REQUIRED)
+# ------------------------------------------------------------------------------
+# Name of an EXISTING resource group where DNS zones will be created.
+#
+# IMPORTANT: Create this resource group BEFORE running terraform apply!
+#
+# HOW TO CREATE:
+#   az group create --name "rg-private-dns" --location "eastus"
+#
+# HOW TO CHANGE:
+#   Replace the value below with your resource group name
+# ------------------------------------------------------------------------------
+resource_group_name = "rg-private-dns"
+#                      ^^^^^^^^^^^^^^^
+#                      CHANGE THIS to your resource group name
+
+
+# ==============================================================================
+#                          PRIVATE DNS ZONES
+# ==============================================================================
+# List of Private DNS Zone names to create. Add or remove zones as needed.
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# DNS ZONE NAMES
+# ------------------------------------------------------------------------------
+# Add the zone names you need for your Azure Private Endpoints or internal DNS.
+#
+# COMMON AZURE PRIVATE ENDPOINT ZONES:
+#   Storage:       "privatelink.blob.core.windows.net"
+#                  "privatelink.file.core.windows.net"
+#                  "privatelink.queue.core.windows.net"
+#                  "privatelink.table.core.windows.net"
+#                  "privatelink.dfs.core.windows.net"
+#   Databases:     "privatelink.database.windows.net"         (SQL)
+#                  "privatelink.documents.azure.com"          (Cosmos DB)
+#                  "privatelink.mongo.cosmos.azure.com"       (Cosmos MongoDB)
+#   Security:      "privatelink.vaultcore.azure.net"          (Key Vault)
+#   Containers:    "privatelink.azurecr.io"                   (Container Registry)
+#   Messaging:     "privatelink.servicebus.windows.net"       (Service Bus/Event Hub)
+#   Web:           "privatelink.azurewebsites.net"            (App Service/Functions)
+#   AI/ML:         "privatelink.cognitiveservices.azure.com"  (Cognitive Services)
+#
+# HOW TO ADD A ZONE:
+#   Add a new line with the zone name in quotes, followed by a comma
+#
+# HOW TO REMOVE A ZONE:
+#   Delete or comment out the line (add # at the beginning)
+# ------------------------------------------------------------------------------
+private_dns_zones = [
+  # Storage zones
+  "privatelink.blob.core.windows.net",      # Azure Blob Storage
+  # "privatelink.file.core.windows.net",    # Azure Files (uncomment if needed)
+  # "privatelink.queue.core.windows.net",   # Azure Queue Storage
+  # "privatelink.table.core.windows.net",   # Azure Table Storage
+  # "privatelink.dfs.core.windows.net",     # Data Lake Storage Gen2
+
+  # Database zones
+  "privatelink.database.windows.net",       # Azure SQL Database
+  # "privatelink.documents.azure.com",      # Cosmos DB SQL API
+  # "privatelink.mongo.cosmos.azure.com",   # Cosmos DB MongoDB API
+
+  # Security zones
+  "privatelink.vaultcore.azure.net",        # Azure Key Vault
+
+  # Container zones
+  # "privatelink.azurecr.io",               # Azure Container Registry
+
+  # Messaging zones
+  # "privatelink.servicebus.windows.net",   # Service Bus / Event Hubs
+
+  # Web zones
+  # "privatelink.azurewebsites.net",        # App Service / Functions
+]
+
+
+# ==============================================================================
+#                       VIRTUAL NETWORK LINKS (OPTIONAL)
+# ==============================================================================
+# Links connect DNS zones to Virtual Networks for name resolution.
+# Leave empty {} if you don't need VNet links yet.
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# VNET LINKS CONFIGURATION
+# ------------------------------------------------------------------------------
+# Each link connects a DNS zone to a Virtual Network.
+#
+# STRUCTURE:
+#   "unique-link-name" = {
+#     dns_zone_name        = "zone-name"           # Must be in private_dns_zones above
+#     virtual_network_id   = "/subscriptions/..."  # Full VNet resource ID
+#     registration_enabled = false                 # Auto-register VM DNS records
+#   }
+#
+# HOW TO FIND YOUR VNET ID:
+#   az network vnet show \
+#     --resource-group "your-network-rg" \
+#     --name "your-vnet-name" \
+#     --query id \
+#     --output tsv
+#
+# REGISTRATION_ENABLED:
+#   - false (default): No auto-registration, typical for privatelink zones
+#   - true: VMs automatically get DNS records (only ONE per zone)
+# ------------------------------------------------------------------------------
+virtual_network_links = {
+  # Example: Link blob storage zone to hub VNet
+  # Uncomment and modify for your environment:
+  #
+  # "link-hub-blob" = {
+  #   dns_zone_name        = "privatelink.blob.core.windows.net"
+  #   virtual_network_id   = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-network/providers/Microsoft.Network/virtualNetworks/vnet-hub"
+  #   registration_enabled = false
+  # }
+  #
+  # "link-hub-sql" = {
+  #   dns_zone_name        = "privatelink.database.windows.net"
+  #   virtual_network_id   = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-network/providers/Microsoft.Network/virtualNetworks/vnet-hub"
+  #   registration_enabled = false
+  # }
+  #
+  # "link-spoke1-blob" = {
+  #   dns_zone_name        = "privatelink.blob.core.windows.net"
+  #   virtual_network_id   = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-network/providers/Microsoft.Network/virtualNetworks/vnet-spoke-1"
+  #   registration_enabled = false
+  # }
+}
+
+
+# ==============================================================================
+#                              TAGS (OPTIONAL)
+# ==============================================================================
+# Tags help organize resources and track costs. Customize as needed.
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# RESOURCE TAGS
+# ------------------------------------------------------------------------------
+# Tags are applied to all created resources.
+#
+# RECOMMENDED TAGS:
+#   - Environment:  Production, Staging, Development, Test
+#   - ManagedBy:    Terraform, Manual, ARM, Bicep
+#   - CostCenter:   Your cost allocation code
+#   - Owner:        Team or person responsible
+#   - Application:  Application or service name
+#   - Project:      Project or initiative name
+# ------------------------------------------------------------------------------
+tags = {
+  Environment = "Production"
+  ManagedBy   = "Terraform"
+  # CostCenter  = "IT-12345"
+  # Owner       = "Platform Team"
+  # Project     = "Private DNS Infrastructure"
+}
+
+
+# ==============================================================================
+#                     EXISTING DNS ZONES (OPTIONAL)
+# ==============================================================================
+# Use this to add records to zones that ALREADY EXIST in Azure.
+# These zones will NOT be created or managed - only looked up.
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# EXISTING ZONE NAMES
+# ------------------------------------------------------------------------------
+# List zones that exist in your resource group but were created elsewhere.
+# This allows you to add DNS records to them without recreating the zones.
+#
+# USE CASE:
+#   - Zones were created by another team or process
+#   - You want to add records without taking ownership of the zone
+#   - You're integrating with existing infrastructure
+#
+# IMPORTANT:
+#   - Zones must exist in the same resource group specified above
+#   - Zones listed here should NOT also be in private_dns_zones
+# ------------------------------------------------------------------------------
+existing_dns_zones = [
+  # Add existing zones here (uncomment and modify):
+  # "existing.internal.contoso.com",
+  # "legacy.privatelink.blob.core.windows.net",
+]
+
+
+# ==============================================================================
+#                          DNS RECORDS (OPTIONAL)
+# ==============================================================================
+# Add DNS records to zones (either created zones or existing zones).
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# DNS RECORDS CONFIGURATION
+# ------------------------------------------------------------------------------
+# Create DNS records in any zone managed by this config or existing zones.
+#
+# SUPPORTED RECORD TYPES:
+#   - A      : IPv4 address records
+#   - AAAA   : IPv6 address records
+#   - CNAME  : Canonical name (alias) records
+#   - TXT    : Text records
+#   - MX     : Mail exchange records
+#   - PTR    : Pointer records (reverse DNS)
+#   - SRV    : Service location records
+#
+# STRUCTURE:
+#   "unique-key" = {
+#     zone_name     = "zone.name"        # Zone from private_dns_zones or existing_dns_zones
+#     name          = "record-name"      # Record name (@ for root, * for wildcard)
+#     type          = "A"                # A, AAAA, CNAME, TXT, MX, PTR, SRV
+#     ttl           = 300                # Time to live in seconds
+#     records       = ["value"]          # Record values (IPs, hostnames, text)
+#     # Optional for MX:
+#     mx_preference = 10                 # MX priority (lower = higher priority)
+#     # Optional for SRV:
+#     srv_priority  = 1                  # SRV priority
+#     srv_weight    = 5                  # SRV weight
+#     srv_port      = 443                # SRV port
+#   }
+#
+# RECORD NAME SPECIAL VALUES:
+#   - "@" : Zone apex (root of the domain)
+#   - "*" : Wildcard (matches any subdomain)
+# ------------------------------------------------------------------------------
+dns_records = {
+  # ============================================================================
+  # A RECORD EXAMPLES
+  # ============================================================================
+
+  # Example: A record for a server
+  # "webserver-a" = {
+  #   zone_name = "privatelink.blob.core.windows.net"
+  #   name      = "mywebserver"
+  #   type      = "A"
+  #   ttl       = 300
+  #   records   = ["10.0.1.10"]
+  # }
+
+  # Example: A record with multiple IPs (round-robin)
+  # "api-a" = {
+  #   zone_name = "privatelink.blob.core.windows.net"
+  #   name      = "api"
+  #   type      = "A"
+  #   ttl       = 60
+  #   records   = ["10.0.1.20", "10.0.1.21", "10.0.1.22"]
+  # }
+
+  # Example: Zone apex A record
+  # "root-a" = {
+  #   zone_name = "internal.contoso.com"
+  #   name      = "@"
+  #   type      = "A"
+  #   ttl       = 300
+  #   records   = ["10.0.1.1"]
+  # }
+
+  # ============================================================================
+  # CNAME RECORD EXAMPLES
+  # ============================================================================
+
+  # Example: CNAME alias
+  # "www-cname" = {
+  #   zone_name = "internal.contoso.com"
+  #   name      = "www"
+  #   type      = "CNAME"
+  #   ttl       = 300
+  #   records   = ["webserver.internal.contoso.com"]
+  # }
+
+  # Example: Wildcard CNAME
+  # "wildcard-cname" = {
+  #   zone_name = "internal.contoso.com"
+  #   name      = "*"
+  #   type      = "CNAME"
+  #   ttl       = 300
+  #   records   = ["default.internal.contoso.com"]
+  # }
+
+  # ============================================================================
+  # TXT RECORD EXAMPLES
+  # ============================================================================
+
+  # Example: SPF record
+  # "spf-txt" = {
+  #   zone_name = "internal.contoso.com"
+  #   name      = "@"
+  #   type      = "TXT"
+  #   ttl       = 3600
+  #   records   = ["v=spf1 include:_spf.google.com ~all"]
+  # }
+
+  # Example: Verification TXT record
+  # "verify-txt" = {
+  #   zone_name = "internal.contoso.com"
+  #   name      = "_verification"
+  #   type      = "TXT"
+  #   ttl       = 300
+  #   records   = ["verification-token-12345"]
+  # }
+
+  # ============================================================================
+  # MX RECORD EXAMPLES
+  # ============================================================================
+
+  # Example: Primary mail server
+  # "mail-primary-mx" = {
+  #   zone_name     = "internal.contoso.com"
+  #   name          = "@"
+  #   type          = "MX"
+  #   ttl           = 3600
+  #   records       = ["mail1.internal.contoso.com"]
+  #   mx_preference = 10
+  # }
+
+  # Example: Secondary mail server (higher preference = lower priority)
+  # "mail-secondary-mx" = {
+  #   zone_name     = "internal.contoso.com"
+  #   name          = "@"
+  #   type          = "MX"
+  #   ttl           = 3600
+  #   records       = ["mail2.internal.contoso.com"]
+  #   mx_preference = 20
+  # }
+
+  # ============================================================================
+  # SRV RECORD EXAMPLES
+  # ============================================================================
+
+  # Example: LDAP service
+  # "ldap-srv" = {
+  #   zone_name    = "internal.contoso.com"
+  #   name         = "_ldap._tcp"
+  #   type         = "SRV"
+  #   ttl          = 300
+  #   records      = ["ldap.internal.contoso.com"]
+  #   srv_priority = 1
+  #   srv_weight   = 100
+  #   srv_port     = 389
+  # }
+
+  # Example: SIP service
+  # "sip-srv" = {
+  #   zone_name    = "internal.contoso.com"
+  #   name         = "_sip._tcp"
+  #   type         = "SRV"
+  #   ttl          = 300
+  #   records      = ["sipserver.internal.contoso.com"]
+  #   srv_priority = 10
+  #   srv_weight   = 50
+  #   srv_port     = 5060
+  # }
+
+  # ============================================================================
+  # AAAA RECORD EXAMPLES (IPv6)
+  # ============================================================================
+
+  # Example: IPv6 A record
+  # "server-aaaa" = {
+  #   zone_name = "internal.contoso.com"
+  #   name      = "server"
+  #   type      = "AAAA"
+  #   ttl       = 300
+  #   records   = ["2001:db8:85a3::8a2e:370:7334"]
+  # }
+
+  # ============================================================================
+  # PTR RECORD EXAMPLES (Reverse DNS)
+  # ============================================================================
+
+  # Example: PTR record for 10.0.1.10 in reverse zone
+  # Note: Requires a reverse DNS zone like "1.0.10.in-addr.arpa"
+  # "server-ptr" = {
+  #   zone_name = "1.0.10.in-addr.arpa"
+  #   name      = "10"
+  #   type      = "PTR"
+  #   ttl       = 300
+  #   records   = ["server.internal.contoso.com"]
+  # }
+}
